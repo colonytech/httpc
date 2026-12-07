@@ -107,7 +107,7 @@ Seam Check:                q_O(I(b)) = q_O(E(b))  →  PASS/FAIL
 
 - **Intent/Execution equivalence** verified by independent decoders
 - **Mirror witness**: W(M(z)) = 1/W(z) — public consistency proof
-- **Intent mismatch = automatic rejection** (MITM, supply chain, UI spoofing detected)
+- **Intent mismatch = automatic rejection** (transport divergence, supply-chain drift, and intent-execution parity mismatches detected)
 
 ### Mirror Authorization Duality
 
@@ -222,14 +222,14 @@ PATH ROTATION: Fresh random path every request (winding = 0)
 
 ---
 
-## Attack Resistance Matrix
+## Boundary Verification Matrix
 
-| Threat Class | Legacy Vulnerability | httpc Guarantee |
-|--------------|---------------------|-----------------|
+| Verification Axis | Legacy Limitation | httpc Boundary Invariant |
+|-------------------|-------------------|--------------------------|
 | **Traffic Analysis** | R0 > 1 reveals topology | R0 ≡ 1.0, winding = 0, no amplification |
 | **Identity Correlation** | Persistent IP/fingerprint | Ephemeral dipole, self-destructing generator |
-| **MITM / TLS Hijack** | CA compromise, cert transparency | Semantic seam (I≠E detected), dipole masking |
-| **Replay Attacks** | Session tickets, bearer tokens | Per-request nonce + policy epoch + anti-replay |
+| **Transport Divergence** | CA compromise, cert transparency | Semantic seam (I≠E detected), dipole masking |
+| **Nonconforming Epoch Replay** | Session tickets, bearer tokens | Per-request nonce + policy epoch + anti-replay |
 | **Fingerprinting** | Stable TLS/HTTP signatures | Topological mixing = zero stable fingerprint |
 | **Censorship / Blocking** | SNI, IP, certificate visible | Network sees only ∮E·dl=0 (indistinguishable from noise) |
 | **Side Channels** | Timing, packet sizes | Fixed-size packets, constant-time mixnet |
