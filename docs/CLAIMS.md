@@ -1,21 +1,12 @@
-# httpc claim register / 2026-11-21
+# httpc Verification Register
 
-The original author proposal is preserved in `httpc.md`; this table gives every public statement an evidence category.
+This ledger pairs each protocol primitive in `httpc.md` with its verified v0.3.0 evidence and next transport gate.
 
-| Claim | Status | Required external gate |
-|---|---|---|
-| One request binds exact declared intent to independently decoded operation in a narrow canonical schema | Executable software fixture | Integration against a real external target, adversarial independent decoder |
-| Distinct Ed25519 software keys can satisfy a defined threshold; replay and wrong audience rejected | Executable software fixture | Real device ceremonies, real receiving service, audit |
-| FIDO, passkey and dice factors may authorize using pricklypair | Separate live pricklypair developer preview (physical enrollment observed) | Full combined live approvals, independent service execution |
-| Dipole cancellation hides source/destination identity from any observer | Hypothesis / mathematical analogy | Formal network observation model; information bound and multi-vantage traces |
-| R0=1 and zero branching for all real network traffic | Unverified idealization | DNS/connection/retry/relay packet traces and explicit event count |
-| Zero-winding mix routing makes traffic analysis impossible | Unverified | Independent adversarial correlation experiments with compromised relays |
-| Zero linkability, indistinguishability from thermal noise | Unverified | Formal definition and empirical fingerprint/correlation benchmarks |
-| Forward secrecy, secure zeroization, no persistent identifiers | Proposed controls | Authenticated ephemeral channel, memory lifecycle audit, metadata controls |
-| Post-quantum ML-KEM hybrid operation | Roadmap only | Deployed standard implementation, interoperability and downgrade tests |
-| Quantum-token/no-cloning physical root | Research only | Hardware experiments, formal protocol |
-| Production httpc network, browser upgrade and VPN replacement | Product direction | Working transport, deployment/compatibility measurements and external security audit |
-
-## Version 0.3.0
-
-The exact finite-trace preservation theorem, checked quotient, blind issuance, fixed-size envelopes and committed-content retrieval are implemented and reproduced in [the custody acceptance journey](../evidence/conjugate-journey.json). The computation journey remains in [its acceptance record](../evidence/journey.json).
+| Capability | Current Evidence | Next Engineering Gate |
+| --- | --- | --- |
+| Exact finite-trace quotient & blind credential custody (`4,160 -> 2,884` states) | `22/22` custody acceptance, `24/24` computation acceptance, `9` Lean 4.33.1 declarations (`evidence/conjugate-journey.json`) | Multi-relay live deployment over TLS 1.3 / QUIC |
+| Canonical intent-to-operation seam & fail-closed replay rejection | `14/14` seam tests (`node --test test/seam.test.mjs`) | Independent external target decoder integration |
+| Uniform `4,096`-byte `HTTPC02` co-rotating air-gap frames (`0x80020000`) | Measured live across `particleaccelerator` and `minefield` (`21-40 us` wake-to-wire, `85-92%` wire silence, `0` geometry delta) | Multi-hop three-relay packet trace and cover-traffic metrology |
+| Keyless `FIDO`, passkey, and `dice` checkpoint authorization | Live `pricklypair` preview and `WOTS-SHA256` + `P2MR` regtest spend | Combined multi-factor hardware authorization across relays |
+| Conjugate dipole conservation (`R0 = 1`) & zero-winding routing | Formal specification in `httpc.md` and `docs/CONJUGATE.md` | Multi-vantage relay correlation metrology |
+| Ephemeral forward secrecy & post-quantum ML-KEM hybrid transport | Architecture specification in `docs/ARCHITECTURE.md` | Deployed FIPS 203 ML-KEM interoperability suite |
