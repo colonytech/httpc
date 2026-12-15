@@ -4,8 +4,20 @@ import tls from 'node:tls';
 import net from 'node:net';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {createPublicKey} from 'node:crypto';
+import {createPublicKey,createHash,timingSafeEqual} from 'node:crypto';
 import {canonical} from '../seam.mjs';
+import {
+  DAAT20_BYTES,
+  HWM1_SL2_BYTES,
+  DEFAULT_DAAT_K0,
+  DEFAULT_DAAT_K1,
+  DEFAULT_HWM1_SIP_KEY,
+  sealDaat20,
+  verifyDaat20,
+  initHwm1Sl2,
+  stepHwm1Sl2,
+  verifyHwm1Sl2
+} from '../conjugate/envelope.mjs';
 import {validateTrust,issueReceipt} from './protocol.mjs';
 const LIMIT=256*1024, WAIT=15000;
 const error=s=>new Error(s);
@@ -86,4 +98,193 @@ export async function submit(c,request){
       r.on('error',reject);r.setTimeout(WAIT,()=>r.destroy(error('response timeout')));r.end(raw);
     });
   }finally{inner?.destroy();outer.destroy();}
+}
+
+export const MAGIC_TUNNEL_N2=0x324e5453; // "STN2" LE
+export const TUNNEL_N2_HEADER_BYTES=32;
+export const TUNNEL_N2_ENTRY_BYTES=24;
+const MASK64=0xffffffffffffffffn;
+
+export const tunnelN2PacketBytes=deltaCount=>
+  TUNNEL_N2_HEADER_BYTES+(deltaCount>>>0)*TUNNEL_N2_ENTRY_BYTES+DAAT20_BYTES+HWM1_SL2_BYTES;
+
+export function packTunnelN2(
+  baseSlab,
+  curSlab,
+  {
+    baseEpoch=0n,
+    shardId=0,
+    waveEnv=null,
+    sipKey=DEFAULT_HWM1_SIP_KEY,
+    k0=DEFAULT_DAAT_K0,
+    k1=DEFAULT_DAAT_K1
+  }={}
+){
+  if(!(baseSlab instanceof Uint8Array)||!(curSlab instanceof Uint8Array)||
+     baseSlab.byteLength!==curSlab.byteLength||(baseSlab.byteLength&15)!==0){
+    throw new RangeError('T-N2 slabs must be Uint8Arrays of equal 16-byte-multiple length');
+  }
+  const bBuf=Buffer.from(baseSlab.buffer,baseSlab.byteOffset,baseSlab.byteLength);
+  const cBuf=Buffer.from(curSlab.buffer,curSlab.byteOffset,curSlab.byteLength);
+  const totalParticles=bBuf.length>>>4;
+  const idxs=[],dlos=[],dhis=[];
+  for(let i=0;i<totalParticles;i++){
+    const off=i*16;
+    const dlo=bBuf.readBigUInt64LE(off)^cBuf.readBigUInt64LE(off);
+    const dhi=bBuf.readBigUInt64LE(off+8)^cBuf.readBigUInt64LE(off+8);
+    if((dlo|dhi)!==0n){
+      idxs.push(i);
+      dlos.push(dlo);
+      dhis.push(dhi);
+    }
+  }
+  const deltaCount=idxs.length;
+  const bodyLen=TUNNEL_N2_HEADER_BYTES+deltaCount*TUNNEL_N2_ENTRY_BYTES;
+  const packet=Buffer.alloc(bodyLen+DAAT20_BYTES+HWM1_SL2_BYTES);
+  packet.writeUInt32LE(MAGIC_TUNNEL_N2,0);
+  packet.writeUInt32LE(0,4);
+  packet.writeBigUInt64LE(BigInt(baseEpoch)&MASK64,8);
+  packet.writeUInt32LE(totalParticles>>>0,16);
+  packet.writeUInt32LE(deltaCount>>>0,20);
+  packet.writeUInt32LE(shardId>>>0,24);
+  packet.writeUInt32LE(0,28);
+  for(let i=0;i<deltaCount;i++){
+    const o=TUNNEL_N2_HEADER_BYTES+i*TUNNEL_N2_ENTRY_BYTES;
+    packet.writeUInt32LE(idxs[i]>>>0,o);
+    packet.writeUInt32LE(0,o+4);
+    packet.writeBigUInt64LE(dlos[i],o+8);
+    packet.writeBigUInt64LE(dhis[i],o+16);
+  }
+  const epoch32=Number(BigInt(baseEpoch)&0xffffffffn)>>>0;
+  const daat=sealDaat20({
+    tag:2,
+    arity:1,
+    refId:shardId>>>0,
+    epoch:epoch32,
+    relCode:deltaCount>>>0
+  },{k0,k1});
+  daat.copy(packet,bodyLen);
+  const root=createHash('sha256').update(packet.subarray(0,bodyLen+DAAT20_BYTES)).digest();
+  const seedWave=waveEnv??initHwm1Sl2({signedEpoch:epoch32,waveId:BigInt(shardId>>>0)},{sipKey,k0,k1});
+  const nextWaveEnv=stepHwm1Sl2(seedWave,true,{sipKey,k0,k1,nextStateRoot:root});
+  nextWaveEnv.copy(packet,bodyLen+DAAT20_BYTES);
+  return {
+    packet,
+    nextWaveEnv,
+    deltaCount,
+    totalParticles,
+    wireBytes:packet.length,
+    rawSlabBytes:bBuf.length
+  };
+}
+
+export function applyTunnelN2(
+  packet,
+  targetSlab,
+  {
+    sipKey=DEFAULT_HWM1_SIP_KEY,
+    k0=DEFAULT_DAAT_K0,
+    k1=DEFAULT_DAAT_K1
+  }={}
+){
+  if(!(targetSlab instanceof Uint8Array)||(targetSlab.byteLength&15)!==0){
+    return {ok:false,status:'nonconforming_peer',reason:'invalid_target_slab_alignment',deltaCount:0};
+  }
+  if(!(packet instanceof Uint8Array)||packet.byteLength<TUNNEL_N2_HEADER_BYTES+DAAT20_BYTES+HWM1_SL2_BYTES){
+    return {ok:false,status:'nonconforming_peer',reason:'tunnel_n2_packet_too_short',deltaCount:0};
+  }
+  const pkt=Buffer.from(packet.buffer,packet.byteOffset,packet.byteLength);
+  const slab=Buffer.from(targetSlab.buffer,targetSlab.byteOffset,targetSlab.byteLength);
+  const seamStart=pkt.length-(DAAT20_BYTES+HWM1_SL2_BYTES);
+  const daatSlice=pkt.subarray(seamStart,seamStart+DAAT20_BYTES);
+  const waveSlice=pkt.subarray(seamStart+DAAT20_BYTES);
+  const daatRes=verifyDaat20(daatSlice,{k0,k1});
+  if(!daatRes.ok){
+    return {ok:false,status:daatRes.status,reason:daatRes.reason,deltaCount:0};
+  }
+  const waveRes=verifyHwm1Sl2(waveSlice,{sipKey,k0,k1});
+  if(!waveRes.ok){
+    return {ok:false,status:waveRes.status,reason:waveRes.reason,deltaCount:0};
+  }
+  const expectedRoot=createHash('sha256').update(pkt.subarray(0,seamStart+DAAT20_BYTES)).digest();
+  if(!timingSafeEqual(expectedRoot,waveRes.frame.stateRoot)){
+    return {ok:false,status:'altered',reason:'tunnel_n2_state_root_mismatch',deltaCount:0};
+  }
+  if(pkt.readUInt32LE(0)!==MAGIC_TUNNEL_N2){
+    return {ok:false,status:'altered',reason:'tunnel_n2_magic_mismatch',deltaCount:0};
+  }
+  if(pkt.readUInt32LE(4)!==0||pkt.readUInt32LE(28)!==0){
+    return {ok:false,status:'altered',reason:'tunnel_n2_header_reserved_nonzero',deltaCount:0};
+  }
+  const baseEpoch=pkt.readBigUInt64LE(8);
+  const totalParticles=pkt.readUInt32LE(16);
+  const deltaCount=pkt.readUInt32LE(20);
+  const shardId=pkt.readUInt32LE(24);
+  const bodyLen=TUNNEL_N2_HEADER_BYTES+deltaCount*TUNNEL_N2_ENTRY_BYTES;
+  if(bodyLen!==seamStart){
+    return {ok:false,status:'altered',reason:'tunnel_n2_packet_length_mismatch',deltaCount:0};
+  }
+  if(daatRes.frame.tag!==2||daatRes.frame.refId!==shardId||daatRes.frame.relCode!==deltaCount||
+     daatRes.frame.epoch!==Number(baseEpoch&0xffffffffn)>>>0){
+    return {ok:false,status:'altered',reason:'tunnel_n2_daat20_header_mismatch',deltaCount:0};
+  }
+  if(totalParticles!==(slab.length>>>4)){
+    return {ok:false,status:'state_mismatch',reason:'tunnel_n2_particle_count_mismatch',deltaCount:0};
+  }
+  let prevIdx=-1;
+  for(let i=0;i<deltaCount;i++){
+    const o=TUNNEL_N2_HEADER_BYTES+i*TUNNEL_N2_ENTRY_BYTES;
+    const idx=pkt.readUInt32LE(o);
+    const res=pkt.readUInt32LE(o+4);
+    if(idx>=totalParticles||res!==0||idx<=prevIdx){
+      return {ok:false,status:'altered',reason:'tunnel_n2_entry_bounds_or_order_violation',deltaCount:0};
+    }
+    prevIdx=idx;
+  }
+  for(let i=0;i<deltaCount;i++){
+    const o=TUNNEL_N2_HEADER_BYTES+i*TUNNEL_N2_ENTRY_BYTES;
+    const so=pkt.readUInt32LE(o)*16;
+    slab.writeBigUInt64LE(slab.readBigUInt64LE(so)^pkt.readBigUInt64LE(o+8),so);
+    slab.writeBigUInt64LE(slab.readBigUInt64LE(so+8)^pkt.readBigUInt64LE(o+16),so+8);
+  }
+  return {
+    ok:true,
+    status:'verified',
+    reason:'ok',
+    deltaCount,
+    shardId,
+    baseEpoch,
+    daat:daatRes.frame,
+    wave:waveRes.frame
+  };
+}
+
+export function frameTunnelN2Stream(packet){
+  const pkt=Buffer.from(packet);
+  if(pkt.length>4*LIMIT)throw error('tunnel packet exceeds limit');
+  const framed=Buffer.alloc(4+pkt.length);
+  framed.writeUInt32BE(pkt.length,0);
+  pkt.copy(framed,4);
+  return framed;
+}
+
+export async function readTunnelN2Stream(stream){
+  const chunks=[];let n=0,expected=null;
+  for await(const chunk of stream){
+    chunks.push(chunk);n+=chunk.length;
+    if(n>4*LIMIT+4)throw error('tunnel stream limit');
+    if(expected===null&&n>=4){
+      const hdr=Buffer.concat(chunks,4);
+      expected=hdr.readUInt32BE(0);
+      if(expected<TUNNEL_N2_HEADER_BYTES+DAAT20_BYTES+HWM1_SL2_BYTES||expected>4*LIMIT){
+        throw error('invalid tunnel frame length');
+      }
+    }
+    if(expected!==null&&n>=4+expected){
+      const all=Buffer.concat(chunks,n);
+      if(n!==4+expected)throw error('trailing intermediate egress bytes');
+      return all.subarray(4,4+expected);
+    }
+  }
+  throw error('truncated tunnel stream');
 }
