@@ -18,7 +18,7 @@ import {
   stepHwm1Sl2,
   verifyHwm1Sl2
 } from '../conjugate/envelope.mjs';
-import {validateTrust,issueReceipt} from './protocol.mjs';
+import {validateTrust,issueReceipt,COMPACT_CONTENT_TYPE,sealProtocolCompact,openProtocolCompact} from './protocol.mjs';
 const LIMIT=256*1024, WAIT=15000;
 const error=s=>new Error(s);
 function options(c){
@@ -27,10 +27,19 @@ function options(c){
 function send(res,status,payload){
   const b=canonical(payload);res.writeHead(status,{'content-type':'application/json','content-length':Buffer.byteLength(b),'cache-control':'no-store','connection':'close'});res.end(b);
 }
-async function readBody(req){
+function sendCompact(res,status,payload,compactOpts={}){
+  const b=sealProtocolCompact(payload,compactOpts);
+  res.writeHead(status,{'content-type':COMPACT_CONTENT_TYPE,'content-length':b.length,'cache-control':'no-store','connection':'close'});
+  res.end(b);
+}
+async function readRawBody(req){
   const chunks=[];let n=0;
   for await(const chunk of req){n+=chunk.length;if(n>LIMIT)throw error('body limit');chunks.push(chunk);}
-  const text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
+  return Buffer.concat(chunks,n);
+}
+async function readBody(req){
+  const raw=await readRawBody(req);
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(raw);
   const p=JSON.parse(text);if(canonical(p)!==text)throw error('noncanonical request');
   return p;
 }
@@ -40,14 +49,28 @@ export function createGateway(c,{onRequest=()=>{}}={}){
   mkdirSync(c.replay_dir,{recursive:true,mode:0o700});
   const claimNonce=n=>writeFileSync(join(c.replay_dir,n),String(Date.now()),{flag:'wx',mode:0o600,flush:true});
   const s=https.createServer({...options(c),requestTimeout:WAIT,headersTimeout:WAIT,maxHeaderSize:8192},async(req,res)=>{
-    if(req.method!=='POST'||req.url!=='/v1/compute'||req.headers['content-type']!=='application/json'||
+    const ct=req.headers['content-type'];
+    const isJson=ct==='application/json';
+    const isCompact=c.allow_compact_framing!==false&&ct===COMPACT_CONTENT_TYPE;
+    if(req.method!=='POST'||req.url!=='/v1/compute'||(!isJson&&!isCompact)||
       ['forwarded','x-forwarded-for','x-real-ip','via'].some(k=>k in req.headers)){
       send(res,400,{error:'invalid request route'});return;
     }
     try{
-      onRequest({peer:req.socket.remoteAddress,tls:req.socket.getProtocol(),forwarded:false});
-      const r=await readBody(req);
-      send(res,200,issueReceipt(r,trust,privateKey,claimNonce));
+      onRequest({peer:req.socket.remoteAddress,tls:req.socket.getProtocol(),forwarded:false,compact:isCompact});
+      if(isCompact){
+        const raw=await readRawBody(req);
+        const opened=openProtocolCompact(raw,c.compact_options||{});
+        const receipt=issueReceipt(opened.payload,trust,privateKey,claimNonce);
+        sendCompact(res,200,receipt,{
+          ...(c.compact_options||{}),
+          shardId:opened.daat.refId,
+          signedEpoch:(opened.hwm1.signedEpoch+1)|0
+        });
+      }else{
+        const r=await readBody(req);
+        send(res,200,issueReceipt(r,trust,privateKey,claimNonce));
+      }
     }catch(e){if(!res.destroyed&&!res.headersSent)send(res,e.code==='EEXIST'?409:403,{error:e.code==='EEXIST'?'replay':'request rejected'});}
   });
   s.maxConnections=128;s.setTimeout(WAIT,socket=>socket.destroy());
@@ -75,8 +98,11 @@ export function createRelay(c,{onConnect=()=>{}}={}){
   });
   return s;
 }
-export async function submit(c,request){
-  const raw=canonical(request);if(Buffer.byteLength(raw)>LIMIT)throw error('request too large');
+export async function submit(c,request,opts={}){
+  const useCompact=Boolean(opts.compact??c.compact_framing);
+  const compactOpts={...(c.compact_options||{}),...(opts.compactOptions||{})};
+  const body=useCompact?sealProtocolCompact(request,compactOpts):Buffer.from(canonical(request),'utf8');
+  if(body.length>LIMIT)throw error('request too large');
   const outer=await new Promise((resolve,reject)=>{
     const r=https.request({hostname:c.relay_host,port:c.relay_port,servername:c.relay_name,ca:readFileSync(c.relay_ca),
       minVersion:'TLSv1.3',method:'CONNECT',path:c.route,agent:false});
@@ -92,10 +118,19 @@ export async function submit(c,request){
     return await new Promise((resolve,reject)=>{
       const agent=new http.Agent({keepAlive:false,maxSockets:1});agent.createConnection=()=>inner;
       const r=http.request({host:c.gateway_name,path:'/v1/compute',method:'POST',agent,
-        headers:{'content-type':'application/json','content-length':Buffer.byteLength(raw),'connection':'close'}},async res=>{
-        try{const b=await readBody(res);resolve({status:res.statusCode,payload:b});}catch(e){reject(e);}finally{agent.destroy();}
+        headers:{'content-type':useCompact?COMPACT_CONTENT_TYPE:'application/json','content-length':body.length,'connection':'close'}},async res=>{
+        try{
+          if(useCompact&&res.headers['content-type']===COMPACT_CONTENT_TYPE){
+            const rawResp=await readRawBody(res);
+            const opened=openProtocolCompact(rawResp,compactOpts);
+            resolve({status:res.statusCode,payload:opened.payload,compact:{daat:opened.daat,hwm1:opened.hwm1}});
+          }else{
+            const b=await readBody(res);
+            resolve({status:res.statusCode,payload:b});
+          }
+        }catch(e){reject(e);}finally{agent.destroy();}
       });
-      r.on('error',reject);r.setTimeout(WAIT,()=>r.destroy(error('response timeout')));r.end(raw);
+      r.on('error',reject);r.setTimeout(WAIT,()=>r.destroy(error('response timeout')));r.end(body);
     });
   }finally{inner?.destroy();outer.destroy();}
 }

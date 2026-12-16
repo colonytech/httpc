@@ -2,6 +2,8 @@ import {createPublicKey,sign,verify,randomBytes} from 'node:crypto';
 import {canonical} from '../seam.mjs';
 import {preparePrimitive,verifyPrimitive,registerDecoder} from './torsion.mjs';
 import {encode,decode,execute,inverseVerify,contract,sha} from './spine.mjs';
+import {sealCompactConjugate,openCompactConjugate} from '../conjugate/envelope.mjs';
+export const COMPACT_CONTENT_TYPE='application/vnd.httpc.compact+octet-stream';
 const die=s=>{throw new Error(s);};
 const eq=(a,b)=>canonical(a)===canonical(b);
 const keys=(x,fields)=>x&&typeof x==='object'&&!Array.isArray(x)&&eq(Object.keys(x).sort(),fields.split(' ').sort());
@@ -99,4 +101,14 @@ export function verifyReceipt(r,t,receipt){
   if(!eq(p,r.intent)||b.original_gates!==p.gates.length||b.executed_gates!==contract(p.gates).length||
     !inverseVerify(p,b.output))die('invalid computation certificate');
   return b;
+}
+export function sealProtocolCompact(message,options={}){
+  if(!message||typeof message!=='object'||Array.isArray(message))die('compact protocol message must be an object');
+  return sealCompactConjugate(message,options);
+}
+export function openProtocolCompact(wire,options={}){
+  const res=openCompactConjugate(wire,options);
+  if(!res.ok)die('compact frame '+res.status+': '+res.reason);
+  if(!res.payload||typeof res.payload!=='object'||Array.isArray(res.payload))die('compact protocol payload must be an object');
+  return res;
 }

@@ -2,6 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import net from 'node:net';
 import { once } from 'node:events';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  sealProtocolCompact,
+  openProtocolCompact
+} from '../src/product/protocol.mjs';
 import {
   REQUEST_PLAIN,
   RESPONSE_PLAIN,
@@ -176,4 +185,54 @@ test('T-N2 sparse wave tunnel codec achieves O(changed) wire contraction, involu
   const undo = applyTunnelN2(packed.packet, receiverSlab);
   assert.equal(undo.ok, true);
   assert.equal(Buffer.compare(receiverSlab, baseSlab), 0);
+});
+
+test('protocol.mjs and bin/httpc.mjs expose live compact HWM1-SL2/Da\'at-20 and T-N2 tunnel CLI flows', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const cli = join(here, '..', 'bin', 'httpc.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'httpc-compact-cli-'));
+  try {
+    const reqObj = { version: 'httpc/1-aquarius', action: 'compact-check', epoch: 7 };
+    const framed = sealProtocolCompact(reqObj, { shardId: 9, signedEpoch: 7 });
+    const opened = openProtocolCompact(framed, { expectedShardId: 9, expectedSignedEpoch: 7 });
+    assert.equal(opened.ok, true);
+    assert.deepEqual(opened.payload, reqObj);
+
+    const badFrame = Buffer.from(framed);
+    badFrame[badFrame.length - 1] ^= 0x01;
+    assert.throws(() => openProtocolCompact(badFrame), /altered/);
+
+    const inJson = join(dir, 'req.json');
+    const outFrame = join(dir, 'req.compact.bin');
+    writeFileSync(inJson, JSON.stringify(reqObj));
+
+    const sealOut = JSON.parse(execFileSync('node', [cli, 'seal-compact', inJson, outFrame, '9', '7'], { encoding: 'utf8' }));
+    assert.equal(sealOut.ok, true);
+    assert.equal(sealOut.bytes, framed.length);
+
+    const openOut = JSON.parse(execFileSync('node', [cli, 'open-compact', outFrame, '9', '7'], { encoding: 'utf8' }));
+    assert.equal(openOut.ok, true);
+    assert.deepEqual(openOut.payload, reqObj);
+
+    const basePath = join(dir, 'base.bin');
+    const curPath = join(dir, 'cur.bin');
+    const pktPath = join(dir, 'delta.tn2');
+    const outPath = join(dir, 'reconstructed.bin');
+    const base = Buffer.alloc(64 * 16, 0x11);
+    const cur = Buffer.from(base);
+    cur[3 * 16] ^= 0x77;
+    writeFileSync(basePath, base);
+    writeFileSync(curPath, cur);
+
+    const packOut = JSON.parse(execFileSync('node', [cli, 'pack-tunnel', basePath, curPath, pktPath, '4', '12'], { encoding: 'utf8' }));
+    assert.equal(packOut.ok, true);
+    assert.equal(packOut.deltaCount, 1);
+
+    const applyOut = JSON.parse(execFileSync('node', [cli, 'apply-tunnel', pktPath, basePath, outPath], { encoding: 'utf8' }));
+    assert.equal(applyOut.ok, true);
+    assert.equal(applyOut.deltaCount, 1);
+    assert.equal(Buffer.compare(readFileSync(outPath), cur), 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
