@@ -1,6 +1,6 @@
 # Aquarius research transfer
 
-Primary source: Aquarius: Exact Reading and Writing in a Closed Circulation, 1.9.0, DOI 10.5281/zenodo.24807975 (Concept DOI 10.5281/zenodo.24620018; initial v0.3.0 transfer pinned against 1.7.0, DOI 10.5281/zenodo.24660792). Source release receipt records 159 Lean declarations across 19 files (Theorems A0 through A20), zero sorry, zero custom axioms (Lean 4.35.0). The published prototype 1.5.0 is at DOI 10.5281/zenodo.24665054; fluidic energy results are simulated. The GPU measurements and EPFL circuit submissions are separate evidence categories.
+- **primary source:** aquarius: exact reading and writing in a closed circulation, `1.9.0`, doi `10.5281/zenodo.24807975` (concept doi `10.5281/zenodo.24620018`; initial `v0.3.0` transfer pinned against `1.7.0`, doi `10.5281/zenodo.24660792`). source release receipt records `159` lean declarations across `19` files (theorems `a0` through `a20`), zero `sorry`, zero custom axioms (lean `4.35.0`). the published prototype `1.5.0` lives at doi `10.5281/zenodo.24665054` alongside gpu measurements and epfl circuit submissions.
 
 ## Executable mathematical transfer
 
