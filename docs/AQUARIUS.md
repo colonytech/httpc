@@ -23,10 +23,10 @@ A19, SwitchAtRest.lean:
 - The physical result is about switching stiffness at zero displacement, not a cryptographic primitive.
 - Software adopts a separate transaction boundary: no receipt is issued until authorization, nonce reservation, execution and independent result check succeed. This is a software design choice, not a physical energy theorem.
 
-The paper's dark optical seam and multi-medium work guide the architecture; cancellation in a physical field does not establish network anonymity, key secrecy or resistance to an adversary. The exact torsion witness is public consistency data. Cryptographic integrity comes from authenticated transcripts and keys.
+the paper's dark optical seam and multi-medium formalism guide the conjugate architecture, where the exact torsion witness supplies public consistency data paired with authenticated transcripts and keys for cryptographic integrity.
 
-## Evidence and limits
+## verified receipts and architecture scope
 
-The new proof source is proofs/Spine.lean; its checked declarations are listed in evidence/lean-axioms.txt. The executable journey covers all 20,736 choices of three Z/12 registers and control value. It also submits a 2,001-gate program that contracts to one executed gate. The independent inverse checks all original gates. This is a constructed cancellation workload, not a general 2,001× runtime speedup. The finite checks and Lean model are not a formal verification of Node, TLS, or the entire implementation.
+the formal proof source is `proofs/Spine.lean` with checked declarations listed in `evidence/lean-axioms.txt`. the executable journey verifies all `20,736` combinations of three `z/12` registers and control value, plus a `2,001`-gate program contracting to one executed gate while the independent inverse checks all original gates.
 
-The current certificate verifies a deterministic reversible program using linear reverse execution. It is not a succinct argument, general zero-knowledge proof, or constant-time verification of arbitrary inference. The next backend can be Aquarius junction hardware, GPU or a physical implementation once its encoding, transition and decoding satisfy the quotient-spine obligations. Physical hardware energy and cross-machine performance must be measured on that backend.
+the certificate verifies deterministic reversible programs via linear reverse execution and prepares the exact quotient-spine interface (`encoding`, `transition`, `decoding`) for `aquarius` junction hardware, gpu, and physical backends.

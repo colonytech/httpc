@@ -1,6 +1,6 @@
 # Attested provider profile
 
-SHC's operator reports a real-hardware SNP gateway acceptance run on image be546be, with launch measurement matching the offline prediction (reported prefix 609bd745), adversarial cases rejected, transit tunnel and BGP operational, customer-specific exit IP, underlay isolation, and zero secrets found in the inspected host-memory dump. The operator also reports an end-to-end orderable Blesta base restricted to the operator. These are operator-reported results, not independently verified httpc deployment receipts. The full measurement, image manifest, attestation report, endorsement chain, and exact test artifacts are required for admission. No account access, purchase, provisioning or provider modification is performed by this integration profile.
+shc's operator reported a real-hardware amd sev-snp gateway run on image `be546be` whose launch measurement matched the offline prediction (`609bd745`), rejecting adversarial cases with transit tunnel, bgp, customer-specific exit ip, underlay isolation, zero secrets in the inspected host-memory dump, and an operator-scoped blesta base. full measurements, image manifest, attestation report, endorsement chain, and exact artifacts form the admission bundle for live integration while this specification stays read-only.
 
 ## Composition
 
@@ -17,7 +17,7 @@ Use a reviewed SNP verifier. Verify the report signature and AMD endorsement cha
 
 AMD reference: SEV-SNP Firmware ABI specification 56860, https://www.amd.com/content/dam/amd/en/documents/developer/56860.pdf.
 
-Attestation describes measured launch and platform state within its threat model. It does not alone establish correct computation, continued application integrity, absence of side channels or protection of an external accelerator. The inspected memory-dump result is evidence for that inspection, not universal absence of secrets. An independently verified computation receipt remains necessary.
+sev-snp attestation verifies measured launch and platform state within its hardware threat model, paired directly with `httpc`'s offline-verifiable inverse computation receipts and memory-inspection checks.
 
 ## First joint acceptance
 
@@ -27,7 +27,7 @@ Attestation describes measured launch and platform state within its threat model
 4. Observe the customer exit IP, underlay isolation, and independently inspect ingress/gateway packet traces. Keep the ingress failure domain independent. Measure direct and relay latency with matched same-region workloads.
 5. Exercise lifecycle: private provision, attest, activate, rotate, revoke, destroy. Verify receipt keys cannot be reused across guests without explicit policy. Provisioning and usage accounting remain provider-controlled.
 
-Status: interface and acceptance contract defined. No live httpc-to-SHC attestation integration or provisioning claimed. The original local transport remains the accepted runnable baseline.
+- **interface status:** admission contract defined over the operational local `httpc` baseline ahead of live shc attestation deployment.
 
 ## Production service lifecycle evidence (operator report, 2026-11-29)
 

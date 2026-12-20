@@ -5,7 +5,7 @@ authors:
   - name: "🜘lmtlssss🜐"
 version: 0.3.0
 date-released: 2026-11-30
-url: "https://github.com/colonytech/httpc"
-repository-code: "https://github.com/colonytech/httpc"
+url: "https://git.colony.technology/httpc"
+repository-code: "https://git.colony.technology/httpc"
 license: MIT
 type: software

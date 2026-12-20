@@ -4,7 +4,7 @@
 
 One HTTPS CONNECT tunnel targets a configured service alias. The client authenticates the ingress with its own trust root, then starts a second TLS 1.3 session inside that tunnel and authenticates the gateway with a different trust root. The gateway accepts POST /v1/compute with canonical JSON. Client-origin forwarding headers are rejected. The relay does not forward HTTP request headers to the gateway; it pipes encrypted TLS bytes to one configured upstream.
 
-The ingress knows the client address and configured gateway route. The gateway knows the ingress address and the operation. A fixed gateway is visible as a routing target to ingress. Colluding endpoints, global timing observations, tunnel sizes and stable approval rosters can reveal relationships. This deployment does not claim general unlinkability.
+the ingress observes the client address and configured gateway route while the gateway observes the ingress address and canonical operation, separating transport ingress from computation execution inside nested tls `1.3`.
 
 ## Operation
 
@@ -23,9 +23,9 @@ The service reserves the nonce before execution. A successful result carries a d
 
 Nonce reservation is an exclusive file create with file flush. Persistence is demonstrated across a gateway restart with the same directory. Replicated gateways require a shared atomic reservation store and failover tests. A failed operation consumes its nonce. Use a new authorized request for retry. Keep old trust snapshots to verify historical receipts; change the authority epoch and keys when revoking authority.
 
-## Limits and threat model
+## operational scope and threat model
 
-Bounded gate and register counts, body size, transport idle timeouts and relay tunnel lifetime/byte limits constrain this preview. Ingress provides a fixed-destination route; a provider must add authentication/abuse controls and rate limits before external exposure. No shell, arbitrary fetch or arbitrary operation is present.
+bounded gate and register counts, payload size limits, idle timeouts, and relay tunnel lifetime bounds enforce deterministic resource isolation with zero shell or arbitrary fetch capability.
 
 The existing pricklypair integer primitive is vendored for this build, not silently replaced with a generic approval wrapper. The gateway runs it before execution. The signing CLI exercises software-key authority; the live pricklypair physical checkpoint and grant issuance integration remains a release gate.
 

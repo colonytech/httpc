@@ -12,7 +12,7 @@ The first custody client retrieves committed web content through blind, one-use 
 
 Requires Node.js 22 or later and OpenSSL. Lean 4.33.1 checks the mathematical proofs.
 
-    git clone https://github.com/colonytech/httpc.git
+    git clone https://git.colony.technology/httpc.git
     cd httpc
     npm ci
     npm run demo:custody
@@ -60,13 +60,13 @@ The next network implementation connects independently operated relays, attested
 
 ## Connected Stack
 
-- **minefield** (shared-state Bitcoin soft-fork BIP v0.4.1, co-rotating `184`-byte binary `HTTPC02` `0x80020000` air-gap with `O(log2 delta_k)` binary lifting, and Zenodo DOI `10.5281/zenodo.24793002`): `https://github.com/colonytech/minefield`
-- **denserender** (native `softspace` 4K GPU render engine — Apple Metal + Rust `wgpu`, `859x` 4K speedup): `https://github.com/colonytech/denserender`
-- **particleaccelerator** (unified Pass H Metal/CUDA cavity engine, co-rotating `HTTPC02`, `532.31 PH/s` M1 `SSTen-MCT21` 21-cycle resonance, and `34.13 TH/s @ 1.71 J/TH` Tesla T4 `SSTen-B1-4B`): `https://github.com/colonytech/particleaccelerator`
-- **frac** (bare-metal native Linux on `softspace` built on Omarchy with zero gate simulation, BIOS 3-stage saturation, and elastic `10^15` B cavity paging): `https://github.com/colonytech/frac`
-- **pricklypair** (keyless boundary authority and mirror policy algebra): `https://github.com/colonytech/pricklypair`
-- **softspace** (`softspace` & `softerspace`, IETF `draft-lmtlssss-softspace-03` Submission `173872`, Zenodo DOI `10.5281/zenodo.24985270`; staged `draft-lmtlssss-softspace-04` with `IMP-9` `224 B` incremental seals, `HWM1-SL2` / `Da'at-20` compact framing, and `T-N2` sparse wave tunnels; archival `-02` Submission `173840`, DOI `10.5281/zenodo.24959973`): `https://github.com/colonytech/softspace`
-- **speedrunpapi** (local universal engine for building and verifying exact native programs in `softspace`): `https://github.com/colonytech/speedrunpapi`
+- **minefield** (shared-state bitcoin soft-fork bip `v0.4.1`, co-rotating `184`-byte binary `HTTPC02` `0x80020000` air-gap with `O(log2 delta_k)` binary lifting, and zenodo doi `10.5281/zenodo.24793002`): `https://git.colony.technology/minefield`
+- **denserender** (native `softspace` resolution-unbounded gpu render engine on apple metal and rust `wgpu`, `859x` speedup): `https://git.colony.technology/denserender`
+- **particleaccelerator** (unified pass h metal/cuda cavity engine, co-rotating `HTTPC02`, `532.31 PH/s` m1 `SSTen-MCT21` 21-cycle resonance, and `34.13 TH/s @ 1.71 J/TH` tesla t4 `SSTen-B1-4B`): `https://git.colony.technology/particleaccelerator`
+- **frac** (bare-metal native linux on `softspace` built on omarchy with zero gate simulation, bios 3-stage saturation, and elastic `10^15` b cavity paging): `https://git.colony.technology/frac`
+- **pricklypair** (keyless boundary authority and mirror policy algebra): `https://git.colony.technology/pricklypair`
+- **softspace** (`softspace` and `softerspace`, ietf `draft-lmtlssss-softspace-03` submission `173872`, zenodo doi `10.5281/zenodo.24985270`; staged `draft-lmtlssss-softspace-04` with `IMP-9` `224 B` incremental seals, `HWM1-SL2` / `Da'at-20` compact framing, and `T-N2` sparse wave tunnels; archival `-02` submission `173840`, doi `10.5281/zenodo.24959973`): `https://git.colony.technology/softspace`
+- **speedrunpapi** (local universal engine for building and verifying exact native programs in `softspace`): `https://git.colony.technology/speedrunpapi`
 - **aquarius** (Paper 2.2.0, `290` Lean 4.35.0 declarations across `22` modules, Theorems `A0–A26`, Concept DOI `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
 
 [License](LICENSE) · [Citation](CITATION.cff) · [Security](SECURITY.md)

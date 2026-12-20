@@ -47,10 +47,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/colonytech/httpc.git"
+    "url": "git+https://git.colony.technology/httpc.git"
   },
-  "homepage": "https://github.com/colonytech/httpc",
+  "homepage": "https://git.colony.technology/httpc",
   "bugs": {
-    "url": "https://github.com/colonytech/httpc/issues"
+    "url": "https://git.colony.technology/httpc/issues"
   }
 }

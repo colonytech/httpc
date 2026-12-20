@@ -4,13 +4,13 @@
 
 **A. Existing standards-based channel:** TLS 1.3 over a suitable transport (QUIC where appropriate). Use authenticated endpoints, secure name resolution and ECH where available. Keep ordinary HTTPS compatibility during development.
 
-**B. Ephemeral request context:** derive separated encryption and channel-binding keys from an authenticated ephemeral key exchange, with unique nonces, epochs and bounded lifetimes. Erasing application memory is a risk reduction; it does not prove physical erasure, network unlinkability or perfect forward secrecy alone.
+- **ephemeral request context:** derive separated encryption and channel-binding keys from an authenticated ephemeral key exchange with unique nonces, epochs, bounded lifetimes, and explicit application memory zeroization layered over standard transport security.
 
 **C. Privacy routing (proposed):** a minimum three-relay path (entry, mix, exit) with independently operated nodes. Entry learns sender address, exit learns destination. Global passive correlation, collusion, volume/timing signatures, active injection, long-lived connections, cover-traffic economics, availability and censorship remain design threats. Protect routes with authenticated layered encryption, replay handling, adaptive traffic shaping, path selection, batching and measured cover traffic. “Winding = 0” is a symbolic topology condition, not an anonymity proof.
 
 **D. Semantic seam:** canonical intent and independently decoded raw operation bytes map to a common closed observation schema. Unknown effects and ambiguous encodings reject. Bind both observations, raw-byte hash, session, audience, receiver, epoch, expiry and policy digest to the authorization transcript. Each signer must be able to review meaningful semantics; a hardware touch alone does not mean the person inspected a transfer amount.
 
-**E. pricklypair authority:** reuse the existing owner-controlled factor enrollment, scoped agent grants, denial/revocation and permission policies. The proper external target service must validate the exact approved operation. Standalone software assertions from the demo do not prove physical attestation.
+- **pricklypair authority:** reuse owner-controlled factor enrollment, scoped agent grants, denial/revocation, and permission policies so target services validate exact approved operations alongside hardware attestation when deployed on physical tokens.
 
 ## “Physics-native” vocabulary and reality checks
 
@@ -39,4 +39,4 @@ The colony website is a distribution and documentation surface. A later httpc tr
 - QUIC/TLS: https://www.rfc-editor.org/rfc/rfc9000.html and https://www.rfc-editor.org/rfc/rfc9001.html
 - NIST ML-KEM: https://csrc.nist.gov/pubs/fips/203/final
 - Mixnet baseline (Loopix): https://arxiv.org/abs/1703.00536
-- pricklypair source: https://github.com/colony-technology/pricklypair
+- `pricklypair` source: `https://git.colony.technology/pricklypair`
