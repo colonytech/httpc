@@ -51,7 +51,7 @@ The repeated-transition measurement describes exact logical composition, not net
 - [Conjugate primitive](docs/CONJUGATE.md)
 - [First custody client](deploy/CUSTODY.md)
 - [Computation protocol](docs/PRODUCT.md)
-- [Aquarius mathematical transfer](docs/AQUARIUS.md)
+- [aquarius mathematical transfer](docs/AQUARIUS.md)
 - [Attested provider profile](docs/ATTESTED-PROVIDER.md)
 - [Acceptance evidence](evidence/)
 - [Original design](httpc.md)
