@@ -5,3 +5,6 @@ demo-state/
 *.db
 *.sqlite
 custody-state/
+bin/httpc_core
+*.o
+*.tmp

@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {createPublicKey,createHash,timingSafeEqual} from 'node:crypto';
 import {canonical} from '../seam.mjs';
+import {loadHttpcCoreWasm} from '../core_wasm.mjs';
 import {
   DAAT20_BYTES,
   HWM1_SL2_BYTES,
@@ -162,15 +163,27 @@ export function packTunnelN2(
   const bBuf=Buffer.from(baseSlab.buffer,baseSlab.byteOffset,baseSlab.byteLength);
   const cBuf=Buffer.from(curSlab.buffer,curSlab.byteOffset,curSlab.byteLength);
   const totalParticles=bBuf.length>>>4;
+  const core=loadHttpcCoreWasm();
   const idxs=[],dlos=[],dhis=[];
-  for(let i=0;i<totalParticles;i++){
-    const off=i*16;
-    const dlo=bBuf.readBigUInt64LE(off)^cBuf.readBigUInt64LE(off);
-    const dhi=bBuf.readBigUInt64LE(off+8)^cBuf.readBigUInt64LE(off+8);
-    if((dlo|dhi)!==0n){
-      idxs.push(i);
-      dlos.push(dlo);
-      dhis.push(dhi);
+  for(let base=0;base<totalParticles;base+=core.slabMaxParts){
+    const count=Math.min(core.slabMaxParts,totalParticles-base);
+    const byteOff=base*16,byteLen=count*16;
+    core.slabAView.set(bBuf.subarray(byteOff,byteOff+byteLen),0);
+    core.slabBView.set(cBuf.subarray(byteOff,byteOff+byteLen),0);
+    const changed=core.ex.httpc_tn2_xor_slab(count);
+    if(changed<0)throw new Error('httpc_tn2_xor_slab failed');
+    if(changed>0){
+      const xorDv=new DataView(core.slabAView.buffer,core.slabAView.byteOffset,byteLen);
+      for(let i=0;i<count;i++){
+        const off=i*16;
+        const dlo=xorDv.getBigUint64(off,true);
+        const dhi=xorDv.getBigUint64(off+8,true);
+        if((dlo|dhi)!==0n){
+          idxs.push(base+i);
+          dlos.push(dlo);
+          dhis.push(dhi);
+        }
+      }
     }
   }
   const deltaCount=idxs.length;

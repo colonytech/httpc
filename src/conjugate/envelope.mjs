@@ -2,6 +2,7 @@ import {Aes128Gcm,CipherSuite,HkdfSha256} from '@hpke/core';
 import {DhkemX25519HkdfSha256} from '@hpke/dhkem-x25519';
 import {createCipheriv,createDecipheriv,randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {canonical} from '../seam.mjs';
+import {loadHttpcCoreWasm} from '../core_wasm.mjs';
 const hpke=new CipherSuite({kem:new DhkemX25519HkdfSha256(),kdf:new HkdfSha256(),aead:new Aes128Gcm()});
 const info=Buffer.from('httpc.conjugate.request.v1'),label=Buffer.from('httpc.conjugate.response.v1');
 export const REQUEST_PLAIN=4096,RESPONSE_PLAIN=16384,REQUEST_BYTES=32+REQUEST_PLAIN+16,RESPONSE_BYTES=12+RESPONSE_PLAIN+16;
@@ -59,73 +60,38 @@ export const DEFAULT_DAAT_K1=0x9e3779b97f4a7c15n;
 export const DEFAULT_HWM1_SIP_KEY=Buffer.from('HTTPCHWM1SL22026','utf8');
 
 const MASK64=0xffffffffffffffffn;
-const rotl64=(x,b)=>((x<<b)|(x>>(64n-b)))&MASK64;
 
 export function siphash24_128(message,key=DEFAULT_HWM1_SIP_KEY){
   const msg=Buffer.isBuffer(message)?message:Buffer.from(message);
   const k=Buffer.isBuffer(key)?key:Buffer.from(key);
   if(k.length!==16)throw new RangeError('SipHash-2-4-128 key must be 16 bytes');
-  const k0=k.readBigUInt64LE(0),k1=k.readBigUInt64LE(8);
-  let v0=0x736f6d6570736575n^k0;
-  let v1=0x646f72616e646f6dn^k1^0xeen;
-  let v2=0x6c7967656e657261n^k0;
-  let v3=0x7465646279746573n^k1;
-  const round=()=>{
-    v0=(v0+v1)&MASK64;v1=rotl64(v1,13n)^v0;v0=rotl64(v0,32n);
-    v2=(v2+v3)&MASK64;v3=rotl64(v3,16n)^v2;
-    v0=(v0+v3)&MASK64;v3=rotl64(v3,21n)^v0;
-    v2=(v2+v1)&MASK64;v1=rotl64(v1,17n)^v2;v2=rotl64(v2,32n);
-  };
-  const block=m=>{v3^=m;round();round();v0^=m;};
-  const whole=msg.length&~7;
-  for(let i=0;i<whole;i+=8)block(msg.readBigUInt64LE(i));
-  let last=BigInt(msg.length&0xff)<<56n;
-  for(let i=whole;i<msg.length;i++)last|=BigInt(msg[i])<<BigInt(8*(i-whole));
-  block(last);
-  v2^=0xeen;
-  for(let i=0;i<4;i++)round();
-  const lo=v0^v1^v2^v3;
-  v1^=0xddn;
-  for(let i=0;i<4;i++)round();
-  const hi=v0^v1^v2^v3;
-  const out=Buffer.alloc(16);
-  out.writeBigUInt64LE(lo,0);
-  out.writeBigUInt64LE(hi,8);
-  return out;
+  const core=loadHttpcCoreWasm();
+  if(msg.length>core.ioCap)throw new RangeError('SipHash-2-4-128 message exceeds core ioCap');
+  core.sipKeyView.set(k,0);
+  core.ioView.set(msg,0);
+  if(core.ex.httpc_siphash24_128(msg.length)!==0)throw new Error('httpc_siphash24_128 failed');
+  return Buffer.from(core.auxView.subarray(0,16));
 }
 
 export function arxMix64(x,k){
-  let v=(BigInt(x)^BigInt(k))&MASK64;
-  v=(v*0xbf58476d1ce4e5b9n)&MASK64;
-  v=(v^(v>>30n))&MASK64;
-  v=(v*0x94d049bb133111ebn)&MASK64;
-  v=(v^(v>>31n))&MASK64;
-  return v;
+  const core=loadHttpcCoreWasm();
+  return BigInt.asUintN(64,core.ex.httpc_arx_mix64(BigInt(x)&MASK64,BigInt(k)&MASK64));
 }
 
 export function arxMac32(k0,k1,pay56,tag8){
-  const in0=(BigInt(pay56)&0x00ffffffffffffffn)^(BigInt(tag8&0xff)<<56n);
-  let x=arxMix64(in0,BigInt(k0)&MASK64);
-  x=arxMix64(x^rotl64(BigInt(k1)&MASK64,17n),(BigInt(k1)&MASK64)^0x9e3779b97f4a7c15n);
-  return Number((x^(x>>32n))&0xffffffffn)>>>0;
+  const core=loadHttpcCoreWasm();
+  return core.ex.httpc_arx_mac32(BigInt(k0)&MASK64,BigInt(k1)&MASK64,BigInt(pay56)&0x00ffffffffffffffn,tag8&0xff)>>>0;
 }
 
 export function sealDaat20(
   {tag=0,arity=1,refId=0,epoch=0,relCode=0}={},
   {k0=DEFAULT_DAAT_K0,k1=DEFAULT_DAAT_K1}={}
 ){
-  const buf=Buffer.alloc(DAAT20_BYTES);
-  buf.writeUInt16LE(MAGIC_DAAT20,0);
-  buf.writeUInt8(tag&0xff,2);
-  buf.writeUInt8(arity&0xff,3);
-  buf.writeUInt32LE(refId>>>0,4);
-  buf.writeUInt32LE(epoch>>>0,8);
-  buf.writeUInt32LE(relCode>>>0,12);
-  const w0=buf.readBigUInt64LE(0),w1=buf.readBigUInt64LE(8);
-  const mix=arxMix64(w0^(BigInt(k0)&MASK64),w1^(BigInt(k1)&MASK64));
-  const mac32=Number((mix^(mix>>32n))&0xffffffffn)>>>0;
-  buf.writeUInt32LE(mac32,16);
-  return buf;
+  const core=loadHttpcCoreWasm();
+  if(core.ex.httpc_daat20_seal(tag&0xff,arity&0xff,refId>>>0,epoch>>>0,relCode>>>0,BigInt(k0)&MASK64,BigInt(k1)&MASK64)!==0){
+    throw new Error('httpc_daat20_seal failed');
+  }
+  return Buffer.from(core.daatView);
 }
 
 export function readDaat20(frame){
@@ -148,61 +114,47 @@ export function verifyDaat20(frame,{k0=DEFAULT_DAAT_K0,k1=DEFAULT_DAAT_K1}={}){
   if(!(frame instanceof Uint8Array)||frame.byteLength!==DAAT20_BYTES){
     return {ok:false,status:'nonconforming_peer',reason:'daat20_length_mismatch',frame:null};
   }
+  const core=loadHttpcCoreWasm();
   const buf=Buffer.from(frame.buffer,frame.byteOffset,frame.byteLength);
-  if(buf.readUInt16LE(0)!==MAGIC_DAAT20){
+  core.daatView.set(buf,0);
+  const rc=core.ex.httpc_daat20_verify(BigInt(k0)&MASK64,BigInt(k1)&MASK64);
+  if(rc===-1){
     return {ok:false,status:'altered',reason:'daat20_magic_mismatch',frame:null};
   }
   const parsed=readDaat20(buf);
-  const expected=sealDaat20(parsed,{k0,k1});
-  if(!timingSafeEqual(expected.subarray(16,20),buf.subarray(16,20))){
+  if(rc!==0){
     return {ok:false,status:'altered',reason:'daat20_mac32_mismatch',frame:parsed};
   }
   return {ok:true,status:'verified',reason:'ok',frame:parsed};
 }
 
 export function sl2DetModP(a,b,c,d){
-  const ad=(((a%SL2_PRIME)+SL2_PRIME)%SL2_PRIME)*(((d%SL2_PRIME)+SL2_PRIME)%SL2_PRIME)%SL2_PRIME;
-  const bc=(((b%SL2_PRIME)+SL2_PRIME)%SL2_PRIME)*(((c%SL2_PRIME)+SL2_PRIME)%SL2_PRIME)%SL2_PRIME;
-  return (ad+SL2_PRIME-bc)%SL2_PRIME;
-}
-
-function signHwm1Sl2Buffer(buf,sipKey,k0,k1){
-  buf.writeUInt32LE(MAGIC_HWM1,0);
-  const signedEpoch=buf.readInt32LE(4);
-  const q=buf.readUInt16LE(8),p=buf.readUInt16LE(10);
-  const policyU64=buf.readBigUInt64LE(24);
-  const pay=(policyU64^(BigInt(q)<<16n)^BigInt(p))&0x00ffffffffffffffn;
-  buf.writeUInt32LE(arxMac32(k0,k1,pay,signedEpoch&0xff),20);
-  siphash24_128(buf.subarray(0,72),sipKey).copy(buf,72);
-  return buf;
+  const core=loadHttpcCoreWasm();
+  return core.ex.httpc_sl2_det_mod_p(a|0,b|0,c|0,d|0)>>>0;
 }
 
 export function initHwm1Sl2(
   {signedEpoch=0,sl2Q=1,sl2P=0,sl2A=1,sl2B=1,sl2C=0,sl2D=1,policyU64=0n,waveId=0n,stateRoot}={},
   {sipKey=DEFAULT_HWM1_SIP_KEY,k0=DEFAULT_DAAT_K0,k1=DEFAULT_DAAT_K1}={}
 ){
-  const a=((sl2A%SL2_PRIME)+SL2_PRIME)%SL2_PRIME;
-  const b=((sl2B%SL2_PRIME)+SL2_PRIME)%SL2_PRIME;
-  const c=((sl2C%SL2_PRIME)+SL2_PRIME)%SL2_PRIME;
-  const d=((sl2D%SL2_PRIME)+SL2_PRIME)%SL2_PRIME;
-  if(sl2DetModP(a,b,c,d)!==1)throw new RangeError('SL(2, Z/65521Z) requires ad - bc == 1 mod 65521');
-  const buf=Buffer.alloc(HWM1_SL2_BYTES);
-  buf.writeUInt32LE(MAGIC_HWM1,0);
-  buf.writeInt32LE(signedEpoch|0,4);
-  buf.writeUInt16LE(((sl2Q%SL2_PRIME)+SL2_PRIME)%SL2_PRIME,8);
-  buf.writeUInt16LE(((sl2P%SL2_PRIME)+SL2_PRIME)%SL2_PRIME,10);
-  buf.writeUInt16LE(a,12);
-  buf.writeUInt16LE(b,14);
-  buf.writeUInt16LE(c,16);
-  buf.writeUInt16LE(d,18);
-  buf.writeBigUInt64LE(BigInt(policyU64)&MASK64,24);
-  buf.writeBigUInt64LE(BigInt(waveId)&MASK64,32);
+  const k=Buffer.isBuffer(sipKey)?sipKey:Buffer.from(sipKey);
+  if(k.length!==16)throw new RangeError('SipHash-2-4-128 key must be 16 bytes');
+  const core=loadHttpcCoreWasm();
+  core.sipKeyView.set(k,0);
+  let hasRoot=0;
   if(stateRoot!==undefined){
     const sr=Buffer.from(stateRoot);
     if(sr.length!==32)throw new RangeError('stateRoot must be 32 bytes');
-    sr.copy(buf,40);
+    core.rootView.set(sr,0);
+    hasRoot=1;
   }
-  return signHwm1Sl2Buffer(buf,sipKey,k0,k1);
+  const rc=core.ex.httpc_hwm1_sl2_init(
+    signedEpoch|0,sl2Q|0,sl2P|0,sl2A|0,sl2B|0,sl2C|0,sl2D|0,
+    BigInt(policyU64)&MASK64,BigInt(waveId)&MASK64,hasRoot,
+    BigInt(k0)&MASK64,BigInt(k1)&MASK64
+  );
+  if(rc!==0)throw new RangeError('SL(2, Z/65521Z) requires ad - bc == 1 mod 65521');
+  return Buffer.from(core.hwm1View);
 }
 
 export function stepHwm1Sl2(
@@ -213,26 +165,22 @@ export function stepHwm1Sl2(
   if(!(frame instanceof Uint8Array)||frame.byteLength!==HWM1_SL2_BYTES){
     throw new RangeError('SsHwm1Sl2_88 must be 88 bytes');
   }
-  const out=Buffer.from(frame);
-  const q=out.readUInt16LE(8)%SL2_PRIME,p=out.readUInt16LE(10)%SL2_PRIME;
-  const a=out.readUInt16LE(12)%SL2_PRIME,b=out.readUInt16LE(14)%SL2_PRIME;
-  const c=out.readUInt16LE(16)%SL2_PRIME,d=out.readUInt16LE(18)%SL2_PRIME;
-  const epoch=out.readInt32LE(4);
-  if(forward){
-    out.writeUInt16LE((a*q+b*p)%SL2_PRIME,8);
-    out.writeUInt16LE((c*q+d*p)%SL2_PRIME,10);
-    out.writeInt32LE((epoch+1)|0,4);
-  }else{
-    out.writeUInt16LE((d*q+(SL2_PRIME-b)*p)%SL2_PRIME,8);
-    out.writeUInt16LE(((SL2_PRIME-c)*q+a*p)%SL2_PRIME,10);
-    out.writeInt32LE((epoch-1)|0,4);
-  }
+  const k=Buffer.isBuffer(sipKey)?sipKey:Buffer.from(sipKey);
+  if(k.length!==16)throw new RangeError('SipHash-2-4-128 key must be 16 bytes');
+  const core=loadHttpcCoreWasm();
+  core.sipKeyView.set(k,0);
+  core.hwm1View.set(frame,0);
+  let hasNextRoot=0;
   if(nextStateRoot!==undefined){
     const sr=Buffer.from(nextStateRoot);
     if(sr.length!==32)throw new RangeError('stateRoot must be 32 bytes');
-    sr.copy(out,40);
+    core.rootView.set(sr,0);
+    hasNextRoot=1;
   }
-  return signHwm1Sl2Buffer(out,sipKey,k0,k1);
+  if(core.ex.httpc_hwm1_sl2_step(forward?1:0,hasNextRoot,BigInt(k0)&MASK64,BigInt(k1)&MASK64)!==0){
+    throw new Error('httpc_hwm1_sl2_step failed');
+  }
+  return Buffer.from(core.hwm1View);
 }
 
 export function readHwm1Sl2(frame){
@@ -262,29 +210,20 @@ export function verifyHwm1Sl2(
   if(!(frame instanceof Uint8Array)||frame.byteLength!==HWM1_SL2_BYTES){
     return {ok:false,status:'nonconforming_peer',reason:'hwm1_sl2_length_mismatch',frame:null};
   }
+  const k=Buffer.isBuffer(sipKey)?sipKey:Buffer.from(sipKey);
+  if(k.length!==16)throw new RangeError('SipHash-2-4-128 key must be 16 bytes');
+  const core=loadHttpcCoreWasm();
   const buf=Buffer.from(frame.buffer,frame.byteOffset,frame.byteLength);
-  if(buf.readUInt32LE(0)!==MAGIC_HWM1){
-    return {ok:false,status:'altered',reason:'hwm1_sl2_magic_mismatch',frame:null};
-  }
+  core.sipKeyView.set(k,0);
+  core.hwm1View.set(buf,0);
+  const rc=core.ex.httpc_hwm1_sl2_verify(BigInt(k0)&MASK64,BigInt(k1)&MASK64);
+  if(rc===-1)return {ok:false,status:'altered',reason:'hwm1_sl2_magic_mismatch',frame:null};
   const f=readHwm1Sl2(buf);
-  const expSip=siphash24_128(buf.subarray(0,72),sipKey);
-  const sipOk=timingSafeEqual(expSip,buf.subarray(72,88));
-  if(!sipOk){
-    return {ok:false,status:'altered',reason:'hwm1_sl2_siphash128_mismatch',frame:f};
-  }
-  if(f.sl2Q>=SL2_PRIME||f.sl2P>=SL2_PRIME||
-     f.sl2A>=SL2_PRIME||f.sl2B>=SL2_PRIME||
-     f.sl2C>=SL2_PRIME||f.sl2D>=SL2_PRIME){
-    return {ok:false,status:'altered',reason:'hwm1_sl2_field_range_violation',frame:f};
-  }
-  if(sl2DetModP(f.sl2A,f.sl2B,f.sl2C,f.sl2D)!==1){
-    return {ok:false,status:'altered',reason:'hwm1_sl2_determinant_violation',frame:f};
-  }
-  const pay=(f.policyU64^(BigInt(f.sl2Q)<<16n)^BigInt(f.sl2P))&0x00ffffffffffffffn;
-  const expMac=arxMac32(k0,k1,pay,f.signedEpoch&0xff);
-  if(expMac!==f.mac32){
-    return {ok:false,status:'altered',reason:'hwm1_sl2_mac32_mismatch',frame:f};
-  }
+  if(rc===-2)return {ok:false,status:'altered',reason:'hwm1_sl2_siphash128_mismatch',frame:f};
+  if(rc===-3)return {ok:false,status:'altered',reason:'hwm1_sl2_field_range_violation',frame:f};
+  if(rc===-4)return {ok:false,status:'altered',reason:'hwm1_sl2_determinant_violation',frame:f};
+  if(rc===-5)return {ok:false,status:'altered',reason:'hwm1_sl2_mac32_mismatch',frame:f};
+  if(rc!==0)return {ok:false,status:'altered',reason:'hwm1_sl2_verify_failed',frame:f};
   return {ok:true,status:'verified',reason:'ok',frame:f};
 }
 

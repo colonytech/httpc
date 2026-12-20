@@ -54,7 +54,7 @@ theorem project_gate (c a b : Nat) (v : Fin 12) (s : Nat → Fin 12) :
     by_cases ha : i = a <;> by_cases hb : i = b <;> by_cases hba : b = a <;>
       simp [project, gate, railGate, h, ha, hb, hba] at *
   · have hr : ((s c).val % 3, (s c).val % 4) ≠ (v.val % 3, v.val % 4) := fun hh => h (same.mp hh)
-    simp only [project, gate, railGate, h, hr, if_false]
+    simp only [project, gate, railGate, h, hr, ite_false]
 
 def run {S : Type} : List (S → S) → S → S
   | [], x => x

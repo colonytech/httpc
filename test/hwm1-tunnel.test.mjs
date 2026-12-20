@@ -236,3 +236,23 @@ test('protocol.mjs and bin/httpc.mjs expose live compact HWM1-SL2/Da\'at-20 and 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('freestanding 0-import wasm32-simd128 httpc core passes selftest and fails closed when missing', async () => {
+  const { loadHttpcCoreWasm } = await import('../src/core_wasm.mjs');
+  const core = loadHttpcCoreWasm();
+  assert.equal(core.backend, 'wasm');
+  assert.equal(core.importCount, 0);
+  const rep = core.selftest();
+  assert.equal(rep.status, 'pass');
+  assert.equal(rep.daat_tamper_refused, '160/160');
+  assert.equal(rep.hwm1_tamper_refused, '704/704');
+
+  const prev = process.env.HTTPC_CORE_WASM_PATH;
+  process.env.HTTPC_CORE_WASM_PATH = '/nonexistent/httpc_core.wasm';
+  try {
+    assert.throws(() => loadHttpcCoreWasm(), /fail-closed/i);
+  } finally {
+    if (prev === undefined) delete process.env.HTTPC_CORE_WASM_PATH;
+    else process.env.HTTPC_CORE_WASM_PATH = prev;
+  }
+});

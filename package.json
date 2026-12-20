@@ -13,6 +13,7 @@
   },
   "files": [
     "src",
+    "wasm",
     "bin",
     "deploy",
     "docs",

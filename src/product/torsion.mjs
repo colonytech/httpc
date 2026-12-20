@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { loadHttpcCoreWasm } from '../core_wasm.mjs';
 
 // Runtime implementation of Winding/Parity.lean, Winding/Ring.lean,
 // Unifier/Contraction.lean and Unifier/Ternary.lean. No floating point.
@@ -51,36 +52,21 @@ export function decodeOperation(bytes, type = 'json-effect-v1') {
   if (!isRecord(retained) || !isRecord(executed)) fail('decoder returned invalid effect');
   return { executed, retained };
 }
-function hilbert(depth, index) {
-  if (depth === 0) return [0,0];
-  const s = 2 ** (depth - 1), unit = 4 ** (depth - 1);
-  const quarter = Math.floor(index / unit), [x,y] = hilbert(depth-1, index%unit);
-  if (quarter === 0) return [y,x];
-  if (quarter === 1) return [x,y+s];
-  if (quarter === 2) return [x+s,y+s];
-  return [2*s-1-y,s-1-x];
-}
 const RINGS=new Map();
 export function ring(depth=2) {
   if (!Number.isInteger(depth) || depth < 1 || depth > 5) fail('invalid ring depth');
   if(RINGS.has(depth)) return RINGS.get(depth);
-  const n=2**depth, N=2*4**depth;
-  const coordinates=Array.from({length:N},(_,j) => j < N/2
-    ? hilbert(depth,j)
-    : (() => {const [x,y]=hilbert(depth,N-1-j); return [2*n-1-x,y];})());
-  RINGS.set(depth,coordinates);
+  const core = loadHttpcCoreWasm();
+  const N = core.ex.httpc_ring_build(depth) >>> 0;
+  if (N !== 2 * 4 ** depth) fail('ring winding');
+  const coordinates = Array.from({ length: N }, (_, j) => [core.ringView[j * 2], core.ringView[j * 2 + 1]]);
+  RINGS.set(depth, coordinates);
   return coordinates;
 }
 export function winding(depth=2) {
-  const C=ring(depth), N=C.length, width=2*(2**depth);
-  let dx=0,dy=0;
-  for(let i=0;i<N;i++) {
-    const a=C[i],b=C[(i+1)%N],raw=b[0]-a[0];
-    const x=raw===1-width ? 1 : raw===width-1 ? -1 : raw;
-    if (Math.abs(x)+Math.abs(b[1]-a[1])!==1) fail('ring adjacency');
-    dx+=x;dy+=b[1]-a[1];
-  }
-  if(dx!==width || dy!==0) fail('ring winding');
+  const core = loadHttpcCoreWasm();
+  const N = core.ex.httpc_ring_build(depth) >>> 0;
+  if (N !== 2 * 4 ** depth) fail('ring winding');
   return [1,-1];
 }
 export function geometryFromField(field, operationDigest = '00'.repeat(32), depth = 2) {
@@ -90,18 +76,21 @@ export function geometryFromField(field, operationDigest = '00'.repeat(32), dept
        pair.some(n => !Number.isSafeInteger(n) || Math.abs(n)>1_000_000)))
     fail('invalid integer state field');
   if (!/^[a-f0-9]{64}$/.test(operationDigest)) fail('invalid operation digest');
-  const sum=[0,0];
-  for(const [x,y] of field) {sum[0]+=x; sum[1]+=y;}
-  const G=field.map(([x,y])=>[N*x-sum[0],N*y-sum[1]]);
-  const M=G.map((_,i)=>[-G[N-1-i][0],G[N-1-i][1]]);
-  const torsion=G.map(([x,y],i)=>[x-M[i][0],y-M[i][1]]);
-  const drive=G.map(([x,y],i)=>[x+M[i][0],y+M[i][1]]);
+  const core = loadHttpcCoreWasm();
+  for (let i = 0; i < N; i++) {
+    core.fieldView[i * 2] = BigInt(field[i][0]);
+    core.fieldView[i * 2 + 1] = BigInt(field[i][1]);
+  }
+  if (core.ex.httpc_torsion_decompose(depth) !== 0) fail('torsion decomposition rejected');
+  const mean_numerator = [Number(core.meanView[0]), Number(core.meanView[1])];
+  const torsion = Array.from({ length: N }, (_, i) => [Number(core.torsionView[i * 2]), Number(core.torsionView[i * 2 + 1])]);
+  const drive = Array.from({ length: N }, (_, i) => [Number(core.driveView[i * 2]), Number(core.driveView[i * 2 + 1])]);
   const j=BigInt('0x'+operationDigest)%BigInt(N);
   const idx=Number(j), q=Number(BigInt('0x'+operationDigest.slice(0,8))%32767n)+1;
   const state={depth,index:idx,mirror_index:N-1-idx,
     point:ring(depth)[idx],mirror_point:ring(depth)[N-1-idx],
     winding:winding(depth),denominator:2*N,
-    field,mean_numerator:sum.map(x=>2*x),torsion_numerator:torsion,
+    field,mean_numerator,torsion_numerator:torsion,
     drive_numerator:drive,seam_divergence:[q,-q]};
   assertGeometry(state);
   return state;
@@ -118,7 +107,8 @@ export function geometryForBytes(bytes,depth=2) {
 }
 export function assertGeometry(s) {
   if(!s || !Array.isArray(s.field) || !Array.isArray(s.torsion_numerator) ||
-    !Array.isArray(s.drive_numerator)) fail('state missing');
+    !Array.isArray(s.drive_numerator) || !Array.isArray(s.mean_numerator) || s.mean_numerator.length !== 2)
+    fail('state missing');
   const N=s.field.length, D=2*N;
   if(s.denominator!==D || s.torsion_numerator.length!==N || s.drive_numerator.length!==N ||
     s.mirror_index!==N-1-s.index || !deepEqual(s.winding,[1,-1]) ||
@@ -127,21 +117,23 @@ export function assertGeometry(s) {
   const coord=ring(s.depth);
   if(!deepEqual(s.point,coord[s.index]) || !deepEqual(s.mirror_point,coord[s.mirror_index]))
     fail('Hilbert index mirror identity');
-  const mt=[0,0],mk=[0,0],sum=[0,0];
+  const core = loadHttpcCoreWasm();
+  if (!s.mean_numerator.every(Number.isSafeInteger)) fail('noninteger field');
+  core.meanView[0] = BigInt(s.mean_numerator[0]);
+  core.meanView[1] = BigInt(s.mean_numerator[1]);
   for(let i=0;i<N;i++) {
     const F=s.field[i],m=s.torsion_numerator[i],k=s.drive_numerator[i];
     if(![F,m,k].every(v=>Array.isArray(v)&&v.length===2&&v.every(Number.isSafeInteger)))
       fail('noninteger field');
-    for(let d=0;d<2;d++) {
-      const sign=d===0?-1:1;
-      if(sign*s.torsion_numerator[N-1-i][d]!==-m[d]) fail('Mm != -m');
-      if(sign*s.drive_numerator[N-1-i][d]!==k[d]) fail('Mk != k');
-      if(D*F[d]!==m[d]+k[d]+s.mean_numerator[d]) fail('F != m + k + h');
-      sum[d]+=F[d];mt[d]+=m[d];mk[d]+=k[d];
-    }
+    core.fieldView[i*2]=BigInt(F[0]); core.fieldView[i*2+1]=BigInt(F[1]);
+    core.torsionView[i*2]=BigInt(m[0]); core.torsionView[i*2+1]=BigInt(m[1]);
+    core.driveView[i*2]=BigInt(k[0]); core.driveView[i*2+1]=BigInt(k[1]);
   }
-  if(!deepEqual(sum.map(x=>2*x),s.mean_numerator) ||
-    mt.some(x=>x!==0) || mk.some(x=>x!==0)) fail('mean-zero identity');
+  const rc = core.ex.httpc_torsion_verify(s.depth);
+  if (rc === -2) fail('Mm != -m');
+  if (rc === -3) fail('Mk != k');
+  if (rc === -4) fail('F != m + k + h');
+  if (rc !== 0) fail('mean-zero identity');
   return true;
 }
 function evaluateRule(node, present, roster, depth=0) {
@@ -206,13 +198,19 @@ export function policyDual(policy,authorityIds) {
 // Trit semantics: 0 = constant false, 1 = identity, 2 = constant true.
 // compose(outer, inner) corresponds to function composition outer(inner(x)).
 export function composeTrit(outer,inner) {
-  if(![0,1,2].includes(outer)||![0,1,2].includes(inner))fail('invalid trit');
-  return outer===1 ? inner : outer;
+  const core = loadHttpcCoreWasm();
+  if (!Number.isInteger(outer) || !Number.isInteger(inner)) fail('invalid trit');
+  const res = core.ex.httpc_compose_trit(outer, inner);
+  if (res < 0) fail('invalid trit');
+  return res;
 }
 export function decisionTrit(checks) {
-  let path=1;
-  for(const check of checks) path=composeTrit(check?1:0,path);
-  return composeTrit(path,2); // 0 = denied; 2 = granted; 1 = pending
+  const core = loadHttpcCoreWasm();
+  if (checks.length > core.ioCap) fail('too many decision checks');
+  for (let i = 0; i < checks.length; i++) core.ioView[i] = checks[i] ? 1 : 0;
+  const res = core.ex.httpc_decision_trit(checks.length);
+  if (res < 0) fail('invalid trit');
+  return res;
 }
 export function preparePrimitive({ bytes, intended, type='json-effect-v1', audience,
   policy, authorityIds, session, epoch, expires, nonce }) {

@@ -1,0 +1,40 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/httpc",
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": ".",
+    "required_files": [
+      "proofs/lean/reverse_uno.lean",
+      "proofs/Spine.lean",
+      "proofs/Conjugate.lean"
+    ],
+    "required_theorems": [
+      "capped_impl_violates_full_domain",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation",
+      "involution_bijective",
+      "collapsing_distinguishable_states_violates_continuation"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [
+    "httpc_torsion_decompose",
+    "httpc_daat20_seal",
+    "httpc_hwm1_sl2_init",
+    "httpc_hwm1_sl2_step",
+    "httpc_tn2_xor_slab",
+    "httpc_selftest"
+  ],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bcreateJsFallbackCore\\b",
+    "\\bjs-fallback\\b"
+  ]
+}
