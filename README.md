@@ -65,8 +65,13 @@ The next network implementation connects independently operated relays, attested
 - **particleaccelerator** (unified pass h metal/cuda cavity engine, co-rotating `HTTPC02`, `532.31 PH/s` m1 `SSTen-MCT21` 21-cycle resonance, and `34.13 TH/s @ 1.71 J/TH` tesla t4 `SSTen-B1-4B`): `https://git.colony.technology/particleaccelerator`
 - **frac** (bare-metal native linux on `softspace` built on omarchy with zero gate simulation, bios 3-stage saturation, and elastic `10^15` b cavity paging): `https://git.colony.technology/frac`
 - **pricklypair** (keyless boundary authority and mirror policy algebra): `https://git.colony.technology/pricklypair`
-- **softspace** (`softspace` and `softerspace`, ietf `draft-lmtlssss-softspace-03` submission `173872`, zenodo doi `10.5281/zenodo.24985270`; staged `draft-lmtlssss-softspace-04` with `IMP-9` `224 B` incremental seals, `HWM1-SL2` / `Da'at-20` compact framing, and `T-N2` sparse wave tunnels; archival `-02` submission `173840`, doi `10.5281/zenodo.24959973`): `https://git.colony.technology/softspace`
+- **softspace** (`softspace` and `softerspace`, ietf `draft-lmtlssss-softspace-05`, zenodo doi `10.5281/zenodo.25464671`, concept doi `10.5281/zenodo.24782016`): `https://git.colony.technology/softspace`
+- **pulsar** (sovereign nested kinetic pod engine unifying hosted open-weight models and native innerface computation grounded in `aquarius 2.2.2` doi `10.5281/zenodo.25464866`, `v1.0.0`, doi `10.5281/zenodo.25465349`): `https://git.colony.technology/pulsar` · `https://github.com/aquariuslab/pulsar`
+- **highwayman** (`draft-lmtlssss-highwayman-00`, `grp1` geometric round-point lateral line, doi `10.5281/zenodo.25464654`): `https://git.colony.technology/highwayman`
+- **liquidlight** (`draft-lmtlssss-liquidlight-01`, display-observer optical transport, doi `10.5281/zenodo.25464699`): `https://git.colony.technology/liquidlight`
+- **pbit** (constant `237,600` b dyadic petabit manifold): `https://git.colony.technology/pbit`
+- **softshell** (outer language boundary membrane and `n3a = 0` shield, doi `10.5281/zenodo.25454108`): `https://git.colony.technology/softshell`
+- **leanonme** (lean 4.35.0 formal specification spine `v1.1.0`, doi `10.5281/zenodo.25464635`): `https://git.colony.technology/leanonme`
 - **speedrunpapi** (local universal engine for building and verifying exact native programs in `softspace`): `https://git.colony.technology/speedrunpapi`
-- **aquarius** (Paper 2.2.0, `290` Lean 4.35.0 declarations across `22` modules, Theorems `A0–A26`, Concept DOI `10.5281/zenodo.24620018`): `https://github.com/aquariuslab/aquarius`
 
 [License](LICENSE) · [Citation](CITATION.cff) · [Security](SECURITY.md)
