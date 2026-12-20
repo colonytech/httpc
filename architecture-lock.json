@@ -8,14 +8,19 @@
     "required_files": [
       "proofs/lean/reverse_uno.lean",
       "proofs/Spine.lean",
-      "proofs/Conjugate.lean"
+      "proofs/Conjugate.lean",
+      "proofs/lean/jolt_spec.lean",
+      "proofs/lean/cavity_core.lean"
     ],
     "required_theorems": [
       "capped_impl_violates_full_domain",
       "host_only_renderer_violates_faithfulness",
       "fallback_runtime_violates_strip_ablation",
       "involution_bijective",
-      "collapsing_distinguishable_states_violates_continuation"
+      "collapsing_distinguishable_states_violates_continuation",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement"
     ],
     "allowed_axioms": [
       "propext",
@@ -36,5 +41,6 @@
     "\\bforce(?:Js)?Fallback\\b",
     "\\bcreateJsFallbackCore\\b",
     "\\bjs-fallback\\b"
-  ]
+  ],
+  "enforce_cavity_confinement": true
 }
