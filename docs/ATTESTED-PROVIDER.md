@@ -6,7 +6,7 @@ shc's operator reported a real-hardware amd sev-snp gateway run on image `be546b
 
 - pricklypair authorizes exact intent and supplies the authority policy.
 - An attested SHC confidential guest hosts the httpc gateway; generate the TLS and receipt private keys inside that guest.
-- httpc verifies the authorized binary operation and independently checks the computed result through its Aquarius quotient spine.
+- httpc verifies the authorized binary operation and independently checks the computed result through its aquarius quotient spine.
 - SHC's customer-specific egress and isolated underlay are candidate network substrate controls. A dedicated exit IP remains linkable across traffic using that IP; independent ingress and credential privacy are separate requirements.
 
 ## Admission contract
@@ -31,7 +31,7 @@ sev-snp attestation verifies measured launch and platform state within its hardw
 
 ## Production service lifecycle evidence (operator report, 2026-11-29)
 
-The follow-up production journey reports: matching SNP measurement, debug disabled, secrets released after attestation; BGP propagation without disrupting existing prefixes; a paid fixture order through the real portal using internal credit; live WireGuard client with customer-specific egress and provider DNS; inbound port forwarding tested from multiple countries, unforwarded port closed; customer PTR propagation; suspend and unsuspend followed by re-handshake; OATH release chain PASS 11/11, hardware-rooted. This is a provider-reported receipt, not a locally reproduced result. Customer identifiers, network addresses and usage accounting records are intentionally omitted.
+The follow-up production journey reports: matching SNP measurement, debug disabled, secrets released after attestation; BGP propagation without disrupting existing prefixes; a paid fixture order through the real portal using internal credit; live WireGuard client with customer-specific egress and provider DNS; inbound port forwarding tested from multiple countries, unforwarded port closed; customer PTR propagation; suspend and unsuspend followed by re-handshake; OATH release chain PASS 11/11, hardware-rooted. The operator supplied this receipt. Local reproduction requires the admission bundle listed above. Customer identifiers, network addresses and usage accounting records are intentionally omitted.
 
 Map the existing provider lifecycle to httpc: provision an isolated guest; attest and bind its receipt and TLS keys; activate the scoped authority epoch; verify the authorized computation through the guest; suspend both transport admission and new operation authority on service suspension; re-attest and issue a fresh epoch before reactivation; revoke authority and release resources on cancellation. Check that stale receipts remain independently verifiable against their original trust snapshot while revoked authority cannot authorize new requests. OATH release evidence is a candidate provenance input; verify its format and signature chain before consuming it programmatically.
 

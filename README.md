@@ -37,7 +37,7 @@ The authority engine compiles the minimal observable quotient. The issuer commit
 | Original regression tests | 14/14 |
 | Lean declarations | 9 |
 
-The repeated-transition measurement describes exact logical composition, not network requests. The custody and computation journeys run through local sockets; the custody client retrieves committed HTML.
+The [policy run](evidence/conjugate-journey.json) precomputed 152,852 entries. Thirteen lookups then gave the final state and the exact count of 64 accepted actions across 10¹² logical transitions. A separate socket test retrieved committed HTML. The [computation run](evidence/journey.json) verified the result across two local TLS connections.
 
 ## Verify
 
@@ -49,6 +49,7 @@ The repeated-transition measurement describes exact logical composition, not net
 ## Specification
 
 - [Conjugate primitive](docs/CONJUGATE.md)
+- [Verification register](docs/CLAIMS.md)
 - [First custody client](deploy/CUSTODY.md)
 - [Computation protocol](docs/PRODUCT.md)
 - [aquarius mathematical transfer](docs/AQUARIUS.md)

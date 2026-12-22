@@ -19,7 +19,7 @@ The signed request binds the version, audience, receiver, authority epoch, expir
 
 ## Computation certificate
 
-The service reserves the nonce before execution. A successful result carries a domain-separated Ed25519 signature over the request hash, wire hash, torsion hash, issued time, audience, receiver, epoch, nonce, exact output and gate counts. The client verifies all bindings and the historical authority approvals. It verifies the output by inverse execution on CRT rails, rather than trusting the gateway's assertion. The issuance time is a signed service statement, not a trusted external timestamp.
+The service reserves the nonce before execution. A successful result carries a domain-separated Ed25519 signature over the request hash, wire hash, torsion hash, issued time, audience, receiver, epoch, nonce, exact output and gate counts. The client verifies all bindings and the historical authority approvals. It independently verifies the output by running the inverse on CRT rails. The service signs its own issuance time. External timestamp assurance requires an independent time source.
 
 Nonce reservation is an exclusive file create with file flush. Persistence is demonstrated across a gateway restart with the same directory. Replicated gateways require a shared atomic reservation store and failover tests. A failed operation consumes its nonce. Use a new authorized request for retry. Keep old trust snapshots to verify historical receipts; change the authority epoch and keys when revoking authority.
 
@@ -27,6 +27,6 @@ Nonce reservation is an exclusive file create with file flush. Persistence is de
 
 bounded gate and register counts, payload size limits, idle timeouts, and relay tunnel lifetime bounds enforce deterministic resource isolation with zero shell or arbitrary fetch capability.
 
-The existing pricklypair integer primitive is vendored for this build, not silently replaced with a generic approval wrapper. The gateway runs it before execution. The signing CLI exercises software-key authority; the live pricklypair physical checkpoint and grant issuance integration remains a release gate.
+The gateway runs the bundled [pricklypair integer primitive](../evidence/SOURCES.md) before execution. The signing CLI exercises software-key authority. Live physical checkpoints and grant issuance through pricklypair remain a separate release gate.
 
-The original architecture and claims register are preserved for the research programme. The current transport is HTTPS CONNECT plus nested TLS, not an RFC 9458 OHTTP or MASQUE implementation. Standard ECH, post-quantum handshake negotiation, blind issuance, padding, batching and independent multi-operator evidence must be accepted separately.
+The computation client uses HTTPS CONNECT with nested TLS. The [custody client](../deploy/CUSTODY.md) exercises blind issuance and fixed-size padded frames in a separate loopback test. The [verification register](CLAIMS.md) tracks each implementation. Computation requires separate acceptance for blind issuance, padding, batching, independent operators, ECH, post-quantum handshakes, RFC 9458 OHTTP and MASQUE.

@@ -1,6 +1,6 @@
 # httpc | the conjugate primitive
 
-The original product ambition is a recognizable protocol for the web: an operation whose authority, effect, protected transport and returned observation can be independently verified. The transport is a carrier of the primitive. The primitive is the relation.
+httpc binds authority, the effect of an operation and the observation returned to the client. A change of representation preserves the operation when every future sequence of actions yields the same observations.
 
 ## 1. Mathematical definition
 
@@ -10,11 +10,11 @@ Define s ~ t precisely when every finite action word has the same observable tra
 
     G(π(s),a) = (o,π(t)) whenever F(s,a) = (o,t).
 
-Aquarius A0 supplies exact quotient equivariance; A18 supplies the cross-form-factor contract. The proof in proofs/Conjugate.lean extends the discrete relationship to action-indexed observations and proves preservation of every finite trace. It does not assume that the underlying state is reversible. The reversible sublane and CRT inverse verifier of 0.2 remain available.
+aquarius A0 supplies exact quotient equivariance. A18 sets the conditions for transfer across implementations. [Conjugate.lean](../proofs/Conjugate.lean) proves that the relation preserves every finite trace, including systems with irreversible state transitions. The reversible computation client retains the CRT inverse verifier from 0.2.
 
-Compute the coarsest quotient by refinement. Start with one block and split whenever the output or destination block differs for any action. A fixed point preserves all observations; induction on trace length proves sufficiency. Every split distinguishes a finite word, so merging any remaining distinct classes changes a future observation. The independent checker enumerates every source edge, verifies the output and destination projection, then checks that refining the quotient itself yields singleton blocks. Its result is a certificate of exact minimality for the declared finite model. The general trace theorem is formal; the concrete compiler/checker is an executable finite verification, not a verified compiler.
+Compute the coarsest quotient by refinement. Start with one block and split whenever the output or destination block differs for any action. A fixed point preserves all observations; induction on trace length proves sufficiency. Every split distinguishes a finite word, so merging any remaining distinct classes changes a future observation. The independent checker enumerates every source edge, verifies the output and destination projection, then checks that refining the quotient itself yields singleton blocks. Its result is a certificate of exact minimality for the declared finite model. Lean proves the general trace theorem. The independent checker verifies each compiled table by enumerating the finite model. The [recorded run](../evidence/conjugate-journey.json) checked 33,280 edges and reduced 4,160 states to 2,884 classes.
 
-Compose weighted transitions using (state, accepted-count). Composition is associative and repeat_add proves exponent addition. Binary lifting prechecks powers of one action and calculates arbitrarily long repeated histories within the configured count width using the selected powers, retaining the final state and exact count of accepted actions. This summarizes logical histories; it does not execute or authorize that many physical requests.
+Compose weighted transitions using (state, accepted-count). Composition is associative and repeat_add proves exponent addition. Binary lifting prechecks powers of one action and calculates arbitrarily long repeated histories within the configured count width using the selected powers, retaining the final state and exact count of accepted actions. The counter measures logical transitions. Each network request still requires its own authorization.
 
 ## 2. Network relation
 
@@ -52,6 +52,11 @@ Use npm ci and npm run demo:custody. The CLI initializes separate local role dir
 - Native browser client: signed distribution of trust roots, origin semantics and multi-object resource retrieval; then exact dynamic operation adapters.
 - Existing internet: introduce independent relays and provider-hosted origins, standard OHTTP/MASQUE and traffic classes; measure against VPN and Tor under a declared observer model.
 - High-value state transitions: integrate physical pricklypair authorization for issuer enrollment and per-operation grants; anonymous token revocation has an epoch boundary, unlike named grant revocation.
-- Arbitrary compute: independently verify source-to-quotient equivalence or another sound proof backend before certifying results. Use A18 to admit Aquarius GPU, junction and physical implementations only when the encoding, flow and decoding commute with the same spine.
+- Arbitrary compute: independently verify source-to-quotient equivalence or another sound proof backend before certifying results. Use A18 to admit aquarius GPU, junction and physical implementations only when the encoding, flow and decoding commute with the same spine.
 
-Research provenance: Aquarius 1.9.0 DOI 10.5281/zenodo.24807975 (Concept DOI 10.5281/zenodo.24620018; Theorems A0, A14, A18, A19, and A20); Winding and Mirrored DOI 10.5281/zenodo.24417767; original httpc.md; recovered torsion runtime in src/product/torsion.mjs. A19's switching theorem is a physical result, not a cryptographic theorem. Physical energy and network guarantees require their own measured evidence.
+## Research sources
+
+- [aquarius 1.9.0](https://doi.org/10.5281/zenodo.24807975) covers Theorems A0, A14, A18, A19 and A20. The concept DOI is `10.5281/zenodo.24620018`.
+- [Winding and Mirrored](https://doi.org/10.5281/zenodo.24417767), the [original design](../httpc.md) and the [torsion runtime](../src/product/torsion.mjs) supply the protocol lineage.
+
+A19 covers a change in stiffness at zero displacement. Physical energy and network behavior each require measurements on the corresponding system.

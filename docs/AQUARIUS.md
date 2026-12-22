@@ -1,4 +1,4 @@
-# Aquarius research transfer
+# aquarius research transfer
 
 - **primary source:** aquarius: exact reading and writing in a closed circulation, `1.9.0`, doi `10.5281/zenodo.24807975` (concept doi `10.5281/zenodo.24620018`; initial `v0.3.0` transfer pinned against `1.7.0`, doi `10.5281/zenodo.24660792`). source release receipt records `159` lean declarations across `19` files (theorems `a0` through `a20`), zero `sorry`, zero custom axioms (lean `4.35.0`). the published prototype `1.5.0` lives at doi `10.5281/zenodo.24665054` alongside gpu measurements and epfl circuit submissions.
 
@@ -20,8 +20,8 @@ A18, SapphireFormFactors.lean:
 - The verifier runs the original uncontracted program backwards, independently of the executor's contraction. If it reaches the exact authorized input, invertibility makes the claimed output unique. It rejects a wrong answer signed by the actual fixture service key.
 
 A19, SwitchAtRest.lean:
-- The physical result is about switching stiffness at zero displacement, not a cryptographic primitive.
-- Software adopts a separate transaction boundary: no receipt is issued until authorization, nonce reservation, execution and independent result check succeed. This is a software design choice, not a physical energy theorem.
+- A19 describes a change in stiffness at zero displacement.
+- The software places its own boundary at receipt issuance. Authorization, nonce reservation, execution and independent verification must all succeed before the service issues a receipt. The software check concerns transaction order. Energy measurements belong to the physical apparatus.
 
 the paper's dark optical seam and multi-medium formalism guide the conjugate architecture, where the exact torsion witness supplies public consistency data paired with authenticated transcripts and keys for cryptographic integrity.
 
