@@ -2,9 +2,9 @@
 
 **HyperText Transfer Protocol Conjugate**
 
-Authority, operation and observation, bound across the network.
+httpc binds authority, operation and observation in uniform `4,096`-byte `HTTPC02` frames. An authorized operation keeps its observable effect across different representations and execution environments.
 
-httpc preserves the observable effect of an authorized operation across different representations and execution environments. Its conjugate primitive connects exact state contraction, private credential issuance, independently decoded intent and verifiable results.
+Its conjugate primitive connects exact state contraction, private credential issuance, independently decoded intent and verifiable results.
 
 The first custody client retrieves committed web content through blind, one-use credentials and an encrypted ingress. The computation client verifies reversible programs independently of the machine executing them.
 
