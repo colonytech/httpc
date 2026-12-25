@@ -1,65 +1,69 @@
 # httpc
 
-**HyperText Transfer Protocol Conjugate**
+**hypertext transfer protocol conjugate**
 
-httpc binds authority, operation and observation in uniform `4,096`-byte `HTTPC02` frames. An authorized operation keeps its observable effect across different representations and execution environments.
+httpc binds authority, operation, and observation in uniform `4,096`-byte `HTTPC02` frames. an authorized operation keeps its observable effect across different representations and execution environments.
 
-Its conjugate primitive connects exact state contraction, private credential issuance, independently decoded intent and verifiable results.
+its conjugate primitive connects exact state contraction, private credential issuance, independently decoded intent, and verifiable results.
 
-The first custody client retrieves committed web content through blind, one-use credentials and an encrypted ingress. The computation client verifies reversible programs independently of the machine executing them.
+the first custody client retrieves committed web content through blind, one-use credentials and an encrypted ingress. the computation client verifies reversible programs independently of the machine executing them.
 
-## Install
+## install
 
-Requires Node.js 22 or later and OpenSSL. Lean 4.33.1 checks the mathematical proofs.
+requires node.js 22 or later and openssl. lean 4.33.1 checks the mathematical proofs.
 
-    git clone https://git.colony.technology/httpc.git
-    cd httpc
-    npm ci
-    npm run demo:custody
-    npm run demo
+```bash
+git clone https://git.colony.technology/httpc.git
+cd httpc
+npm ci
+npm run demo:custody
+npm run demo
+```
 
-## The primitive
+## the primitive
 
-For a state transition F(s,a) = (o,t), the retained transition G satisfies G(π(s),a) = (o,π(t)). All finite observable traces are preserved under this projection.
+for a state transition `F(s,a) = (o,t)`, the retained transition `G` satisfies `G(π(s),a) = (o,π(t))`. all finite observable traces are preserved under this projection.
 
-The authority engine compiles the minimal observable quotient. The issuer commits its transition table; the client verifies each issuance against that commitment. A blind credential binds the authorized read to its exact operation. The gateway independently decodes the operation, checks its mirror commitment and returns a content proof.
+the authority engine compiles the minimal observable quotient. the issuer commits its transition table; the client verifies each issuance against that commitment. a blind credential binds the authorized read to its exact operation. the gateway independently decodes the operation, checks its mirror commitment, and returns a content proof.
 
-## Results
+## results
 
-| Measurement | Result |
+| measurement | result |
 |---|---:|
-| Authorization states | 4,160 → 2,884 |
-| Source transitions independently checked | 33,280 |
-| Repeated logical transitions summarized | 10¹² in 13 table lookups, after precomputation |
-| Finite reversible gate cases | 20,736 |
-| Custody acceptance | 22/22 |
-| Computation acceptance | 24/24 |
-| Original regression tests | 14/14 |
-| Lean declarations | 9 |
+| authorization states | 4,160 → 2,884 |
+| source transitions independently checked | 33,280 |
+| repeated logical transitions summarized | 10¹² in 13 table lookups, after precomputation |
+| finite reversible gate cases | 20,736 |
+| custody acceptance | 22/22 |
+| computation acceptance | 24/24 |
+| original regression tests | 14/14 |
+| lean declarations | 9 |
 
-The [policy run](evidence/conjugate-journey.json) precomputed 152,852 entries. Thirteen lookups then gave the final state and the exact count of 64 accepted actions across 10¹² logical transitions. A separate socket test retrieved committed HTML. The [computation run](evidence/journey.json) verified the result across two local TLS connections.
+the [policy run](evidence/conjugate-journey.json) precomputed 152,852 entries. thirteen lookups then gave the final state and the exact count of 64 accepted actions across 10¹² logical transitions. a separate socket test retrieved committed html. the [computation run](evidence/journey.json) verified the result across two local tls connections.
 
-## Verify
+## verify
 
-    npm test
-    npm run accept
-    npm run accept:custody
-    npm run prove
+```bash
+npm test
+npm run accept
+npm run accept:custody
+npm run prove
+```
 
-## Specification
+## specification
 
-- [Conjugate primitive](docs/CONJUGATE.md)
-- [Verification register](docs/CLAIMS.md)
-- [First custody client](deploy/CUSTODY.md)
-- [Computation protocol](docs/PRODUCT.md)
+- [conjugate primitive](docs/CONJUGATE.md)
+- [verification register](docs/CLAIMS.md)
+- [first custody client](deploy/CUSTODY.md)
+- [computation protocol](docs/PRODUCT.md)
 - [aquarius mathematical transfer](docs/AQUARIUS.md)
-- [Attested provider profile](docs/ATTESTED-PROVIDER.md)
-- [Acceptance evidence](evidence/)
-- [Original design](httpc.md)
+- [attested provider profile](docs/ATTESTED-PROVIDER.md)
+- [acceptance evidence](evidence/)
+- [original design](httpc.md)
 
-The next network implementation connects independently operated relays, attested providers, dynamic web operations and browser clients. The objective is a native web protocol for verifiable operations and private communication.
+the next network implementation connects independently operated relays, attested providers, dynamic web operations, and browser clients. the objective is a native web protocol for verifiable operations and private communication.
 
-## Connected Stack
+## connected stack
 
 - **minefield** (shared-state bitcoin soft-fork bip `v0.4.1`, co-rotating `184`-byte binary `HTTPC02` `0x80020000` air-gap with `O(log2 delta_k)` binary lifting, and zenodo doi `10.5281/zenodo.24793002`): `https://git.colony.technology/minefield`
 - **denserender** (native `softspace` resolution-unbounded gpu render engine on apple metal and rust `wgpu`, `859x` speedup): `https://git.colony.technology/denserender`
@@ -75,4 +79,4 @@ The next network implementation connects independently operated relays, attested
 - **leanonme** (lean 4.35.0 formal specification spine `v1.1.0`, doi `10.5281/zenodo.25464635`): `https://git.colony.technology/leanonme`
 - **speedrunpapi** (local universal engine for building and verifying exact native programs in `softspace`): `https://git.colony.technology/speedrunpapi`
 
-[License](LICENSE) · [Citation](CITATION.cff) · [Security](SECURITY.md)
+[license](LICENSE) · [citation](CITATION.cff) · [security](SECURITY.md)
